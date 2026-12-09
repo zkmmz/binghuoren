@@ -10,3 +10,17 @@ footer{border-top:1px solid #1c2a3c;font-size:10px}
 #trackingStatus{color:#bdefff;font-size:13px;line-height:1.7;padding:12px 16px;background:#101e30;border:1px solid #34455b;border-radius:8px}button:disabled{opacity:.5;cursor:wait}#camera{object-fit:fill}
 .progressRow{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;font-size:12px;color:#b4c8dc}.progressRow #runStats{font-family:monospace;color:#99b1c6}.winCard button{margin:6px}.winCard h2{font-size:clamp(24px,4vw,36px)}
 @media(max-width:720px){header,footer{padding:16px}.topnote{display:none}main{padding:10px 12px 30px}.worlds{grid-template-columns:1fr}.hud .level{display:none}.instructions{gap:8px}.instructions>div{padding:12px}.meters{width:100%;justify-content:center}.bottom button{flex:1}.winCard{margin:14px;padding:28px 18px}}
+
+.levelPicker{display:flex;gap:12px;align-items:center;margin:10px 0 18px;font-size:12px;color:#b4c8dc}.levelPicker select{background:#101e30;color:#eff6ff;border:1px solid #41516a;padding:8px;border-radius:6px;max-width:80%}
+/* Forest mechanism hall: quiet stone, brass and restrained elemental accents. */
+body{background:radial-gradient(ellipse at 50% 0%,#263c36,#101c19 65%);color:#eee9d9}
+.world{border:3px solid #736b50;border-radius:8px;box-shadow:0 12px 28px #0005,inset 0 0 0 1px #c9b880}
+.worldLabel{color:#d4ceae;background:#172b25bb;padding:5px 8px;border-radius:3px;top:10px;left:10px}
+.fireWorld .worldLabel{color:#ecc99e}.instructions>div,.winCard{background:#1a2c26;border-color:#68664a}
+.secondary{border-color:#776e51;color:#ded9bd}.secondary:hover{background:#b7a66c18}
+#trackingStatus,.levelPicker select{background:#182c25;border-color:#5e674d;color:#cad4bd}
+.progressRow{color:#c8ceb5}.brand{color:#e9d9ab}footer{border-color:#344335}
+
+.gestureGuide{font-size:12px;line-height:1.8;color:#e2d6ac;background:#192d25;padding:8px 12px;border-left:3px solid #b6a16a;border-radius:3px;margin:8px 0}
+
+.sharedWorlds{display:block}.sharedWorld canvas{aspect-ratio:3/2}.sharedWorld .worldLabel{top:8px;font-size:10px}.taskRow{display:flex;gap:18px;justify-content:space-between;margin-top:14px;font-size:13px}.hud .level{display:block}.game .win{position:fixed}.sharedWorld{background:#1d393c}.gestureGuide{line-height:1.6}@media(max-width:720px){.taskRow{flex-direction:column;gap:6px}.hud .level{max-width:45%;text-align:center;font-size:10px}.hud>div:first-child,.hud>div:last-child{min-width:80px}}

@@ -6,33 +6,30 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="brand">SYMBIOSIS <span>共生边界</span></div><div class="topnote">TWO WORLDS · ONE BODY</div></header>
+<header><div class="brand">SYMBIOSIS <span>共生边界</span></div><div class="topnote">TWO SPIRITS · ONE TEMPLE</div></header>
 <main>
 <section class="intro" id="intro">
   <p class="eyebrow">GESTURE-CONTROLLED CO-OP PUZZLE</p>
-  <h1>两个世界，<i>一双手。</i></h1>
-  <p class="desc">摄像头画面左侧的手唤醒冰，右侧的手点燃火合作，让两个世界抵达彼此。</p>
+  <h1>同一片遗迹，<i>两位伙伴。</i></h1>
+  <p class="desc">摄像头画面左侧的手唤醒冰，右侧的手点燃火。在同一张地图中互相开路，抵达共同出口。</p>
   <div class="instructions">
-    <div><b class="iceText">ICE / 画面左侧</b><span>手掌左右移动：行走</span><span>食指向上：跳跃</span><span>握拳：冻结机关</span></div>
-    <div><b class="fireText">FIRE / 画面右侧</b><span>手掌左右移动：行走</span><span>食指向上：跳跃</span><span>握拳：融化机关</span></div>
+    <div><b class="iceText">ICE / 画面左侧</b><span>手掌左右移动：行走</span><span>单独伸食指：跳跃</span><span>握拳 / 张掌 / 捏合 / 比V：解谜</span></div>
+    <div><b class="fireText">FIRE / 画面右侧</b><span>手掌左右移动：行走</span><span>单独伸食指：跳跃</span><span>跟随每关机关提示，保持指定手势</span></div>
   </div>
   <button id="startBtn">开启摄像头并开始 ↗</button>
   <p class="tiny">需允许摄像头访问。建议双手同时进入画面，保持光线充足。</p>
-  <p class="tiny">三关渐进挑战：收集晶石 → 握拳为对方架桥 → 避开危险 → 双双抵达出口。</p>
-  <p class="tiny">键盘：冰 A/D 移动、W 跳跃、S 充能；火 ←/→ 移动、↑ 跳跃、↓ 充能。</p>
+  <p class="tiny">六张独立地图：双庭石门、Y 形水道、升降竖井、S 形回廊、配重仓库、树心枢纽。</p>
+  <p class="tiny">键盘：冰 A/D 移动、W 跳跃；火 ←/→ 移动、↑ 跳跃。全部手势机关都有按键替代。</p>
   <button class="secondary" id="keyboardBtn">键盘试玩</button>
 </section>
 <section id="game" class="game hidden">
-  <div class="hud"><div><span class="dot iceDot"></span> ICE <small id="iceState">等待画面左侧的手</small></div><div class="level" id="levelTitle">CHAPTER 01 / 共生之桥</div><div><span class="dot fireDot"></span> FIRE <small id="fireState">等待画面右侧的手</small></div></div>
-  <div class="progressRow"><span id="levelObjective">收集晶石，开启共生之桥</span><span id="runStats">00:00 · 复位 0 次</span></div>
-  <div class="worlds">
-    <div class="world iceWorld"><div class="worldLabel">01 / ICE WORLD</div><canvas id="iceCanvas" width="640" height="480"></canvas></div>
-    <div class="world fireWorld"><div class="worldLabel">02 / FIRE WORLD</div><canvas id="fireCanvas" width="640" height="480"></canvas></div>
-  </div>
-  <div class="bottom">
+  <div class="hud"><div><span class="dot iceDot"></span> ICE <small id="iceState">等待画面左侧的手</small></div><div class="level" id="levelTitle">CHAPTER 01 / 双庭石门</div><div><span class="dot fireDot"></span> FIRE <small id="fireState">等待画面右侧的手</small></div></div>
+  <label class="levelPicker">选择关卡 <select id="levelSelect" aria-label="选择关卡"></select></label><div class="progressRow"><span id="levelObjective">收集晶石，开启共生之桥</span><span id="runStats">00:00 · 复位 0 次</span></div>
+  <p id="puzzleHelp" class="gestureGuide" role="status"></p><p class="gestureGuide">冰：S 握拳 / E 张掌 / Q 捏合 / R 比 V　 ·　 火：↓ 握拳 / J 张掌 / K 捏合 / L 比 V<br>摄像头：单独伸食指跳跃；捏合时其余手指自然伸展。机关需保持手势，完成后松手再输入下一项；捏合抓取／放下箱子，V 切换、张掌确认。</p><div class="worlds sharedWorlds"><div class="world sharedWorld"><div class="worldLabel">共享遗迹 · 冰火合作</div><canvas id="sharedCanvas" tabindex="0" width="960" height="640" aria-label="冰火双角色共享关卡"></canvas></div></div>
+  <div class="taskRow"><span class="iceText" id="iceTask"></span><span class="fireText" id="fireTask"></span></div><div class="bottom">
     <div class="tip" id="tip">移动双手，分别引导两位精灵。先冻结冰机关，再让火精灵通过桥梁。</div>
-    <div class="meters"><span>ICE GATE</span><div class="meter"><i id="iceMeter"></i></div><span>FIRE GATE</span><div class="meter fireMeter"><i id="fireMeter"></i></div></div>
-    <button id="restartBtn" class="secondary">重置关卡</button>
+    <div class="meters"><span>冰·操作进度</span><div class="meter"><i id="iceMeter"></i></div><span>火·操作进度</span><div class="meter fireMeter"><i id="fireMeter"></i></div></div>
+    <button id="resetObjects" class="secondary">物体复位</button><button id="restartBtn" class="secondary">重置关卡</button>
     <button id="camToggle" class="secondary">显示摄像头</button>
     <button id="retryCamera" class="secondary">启动 / 重试手势</button>
     <button id="switchKeyboard" class="secondary">切换键盘控制</button>
@@ -43,6 +40,11 @@
 </section>
 </main>
 <footer><span>DESIGNED FOR INTERACTION</span><span>HTML · CSS · JS · ml5.js</span></footer>
+<script src="gesture-puzzles.js"></script>
 <script src="levels.js"></script>
+<script src="shared-engine.js"></script>
+<script src="props-art.js"></script>
+<script src="temple-art.js"></script>
+<script src="shared-art.js"></script>
 <script src="script.js"></script>
 </body></html>

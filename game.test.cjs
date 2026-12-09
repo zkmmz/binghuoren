@@ -1,65 +1,97 @@
-// Run with: node symbiosis_game/game.test.cjs
 const fs=require('node:fs');
-const vm=require('node:vm');
 const assert=require('node:assert/strict');
-const path=require('node:path');
-const elements=new Map();
-const canvas=new Proxy({}, {get:(_,key)=>key==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
-const element=id=>{if(!elements.has(id))elements.set(id,{style:{},classList:{add(){},remove(){}},getContext:()=>canvas,addEventListener(){},videoWidth:640,videoHeight:480});return elements.get(id);};
-const scope={document:{getElementById:element},window:{addEventListener(){}},performance:{now:()=>100},console,setTimeout,clearTimeout,requestAnimationFrame(){},assert};
+const {LEVELS}=require('./levels.js');const {SharedGame}=require('./shared-engine.js');
+let g;
+const frame=(inputs=[{},{}])=>g.tick(1/120,inputs);
+const idle=n=>{for(let k=0;k<n;k++)frame();};
+function go(i,x,y,jump=false){
+ const p=g.players[i];idle(4);let jumped=false;
+ for(let n=0;n<700;n++){
+  const input={move:Math.abs(p.x-x)>2?Math.sign(x-p.x):0};
+  if(jump&&!jumped&&p.ground){input.jump=true;jumped=true;}
+  const inputs=[{},{}];inputs[i]=input;frame(inputs);
+  if(p.goal)return;
+  if(n>5&&Math.abs(p.x-x)<=2&&Math.abs(p.y-y)<3&&p.ground)return;
+ }
+ throw Error('route '+g.index+' actor '+i+' target '+x+','+y+' actual '+p.x.toFixed(1)+','+p.y.toFixed(1)+' deaths '+g.deaths);
+}
+function pose(i,kind,n=90){idle(5);for(let k=0;k<n;k++){const a=[{},{}];a[i]={pose:kind};frame(a);}idle(3);}
+function stairs(i,points){for(const [x,y,jump=true] of points)go(i,x,y,jump);}
+// 1: each side opens the other side, then deploys an actual new stair.
+g=new SharedGame(LEVELS,0);pose(1,'palm');assert(!g.flags.has('statue'));
+go(0,130,584);pose(0,'fist');assert(g.gateOpen(g.level.gates[0]));
+go(0,220,529,true);go(1,360,584);pose(1,'palm');assert(g.flags.has('statue'));
+stairs(0,[[335,474],[405,419],[450,364]]);assert(g.flags.has('stairs'));
+go(1,780,584);stairs(1,[[780,529],[690,474],[605,419],[530,364]]);assert(g.complete);assert.equal(g.deaths,0);console.log('PASS chapter 1 shared rooms and partner gates');
+// 2: branch gates, elemental role restrictions, physical keys and sockets.
+g=new SharedGame(LEVELS,1);go(0,310,584);stairs(0,[[255,519],[150,454],[90,389]]);pose(0,'palm');
+go(1,650,584);stairs(1,[[700,519],[800,454],[870,389]]);pose(1,'pinch');
+stairs(0,[[150,324],[285,259],[400,194]]);go(0,430,194);pose(0,'pinch');
+stairs(1,[[800,324],[675,259],[560,194]]);go(1,530,194);pose(1,'pinch');assert(g.complete);assert.equal(g.deaths,0);console.log('PASS chapter 2 Y branches, safe elements, key insertion');
+// 3: an elevator carries its passenger; deployed stairs let the second player join.
+g=new SharedGame(LEVELS,2);go(1,200,584);pose(1,'palm');idle(430);assert.equal(g.lifts[0].y,420);assert(Math.abs(g.players[0].y-404)<2);
+go(0,600,404,true);go(0,650,404);pose(0,'fist');assert(g.flags.has('mid-lock'));
+stairs(1,[[290,519],[370,464],[320,404],[480,404]]);go(0,480,404,true);pose(0,'peace');idle(430);assert.equal(g.lifts[0].y,240);
+go(0,620,224,true);go(0,820,224);go(1,620,224,true);go(1,880,224);assert(g.complete);assert.equal(g.deaths,0);console.log('PASS chapter 3 passenger lift and return stairs');
+// 4: move a real lamp crate, then physically traverse the S corridor and solve mirrors.
+g=new SharedGame(LEVELS,3);go(0,210,584);pose(0,'pinch');assert.equal(g.crates[0].held,0);go(0,744,584);pose(0,'pinch');idle(20);assert(g.flags.has('source'));
+function climbCorridor(i){go(i,850,584);stairs(i,[[850,519],[765,454],[730,389]]);}
+climbCorridor(1);go(1,650,389);pose(1,'palm');assert(!g.flags.has('mirror-one'),'wrong angle cannot unlock');pose(1,'peace');pose(1,'palm');assert(g.flags.has('mirror-one'));
+go(1,350,389);pose(1,'peace');pose(1,'peace');pose(1,'palm');assert(g.flags.has('mirror-two'));
+function upperCorridor(i,target){go(i,155,389);stairs(i,[[140,324],[220,259],[330,194]]);go(i,target,194);}
+upperCorridor(1,860);climbCorridor(0);upperCorridor(0,800);assert(g.complete);assert.equal(g.deaths,0);console.log('PASS chapter 4 lamp transport, mirror angles and S traversal');
+// 5: a crate supplies persistent weight, a password deploys the cross-room bridge.
+g=new SharedGame(LEVELS,4);go(0,210,584);pose(0,'pinch');go(0,634,584);pose(0,'pinch');idle(25);assert(g.flags.has('weight'));
+function climbStore(i){go(i,850,584);stairs(i,[[850,529],[745,474],[650,419],[620,364]]);}
+climbStore(1);go(1,780,364);pose(1,'peace');assert.equal(g.nodes[0].index,0);pose(1,'fist');pose(1,'palm');pose(1,'peace');assert(g.flags.has('password'));
+go(1,180,364);assert(g.flags.has('warehouse-key'));g.resetObjects();assert(!g.flags.has('weight'));assert(g.gateOpen(g.level.gates[0]),'key keeps return gate open after box recovery');
+climbStore(0);go(1,640,364);function roof(i,target){stairs(i,[[640,299],[730,234],[820,179],[850,144]]);go(i,target,144);}
+roof(0,420);roof(1,480);assert(g.complete);assert.equal(g.deaths,0);console.log('PASS chapter 5 warehouse loop, crate recovery and roof exit');
+// 6: opposite starts, opposite-role gates and a safe, two-sided rotor bridge.
+g=new SharedGame(LEVELS,5);stairs(0,[[155,529],[245,474],[145,419],[100,364]]);assert(g.flags.has('ring-ice'));
+go(1,650,144);go(1,600,209);go(1,680,274);go(1,790,329);go(1,875,364);assert(g.flags.has('ring-fire'));
+go(0,250,364);pose(0,'peace');pose(0,'peace');pose(0,'palm');assert.equal(g.rotorMode,2);
+go(0,440,364);pose(0,'pinch');go(1,520,364);pose(1,'pinch');assert(g.has(['heart-ice','heart-fire']));pose(0,'palm',160);assert(!g.flags.has('heart-open'));
+idle(5);for(let n=0;n<160;n++)frame([{pose:'palm'},{pose:'palm'}]);assert(g.complete);assert.equal(g.deaths,0);console.log('PASS chapter 6 shared hub, real rotor decks and dual-player seal');
+
+// Browser adapter and renderer smoke test across all chapters and graph states.
+const vm=require('node:vm');const els=new Map();
+const ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
+function el(id){if(!els.has(id))els.set(id,{style:{},classList:{add(){},remove(){}},appendChild(){},getContext:()=>ctx,addEventListener(){},clientWidth:960,width:960,height:640,textContent:''});return els.get(id);}
+const scope={document:{getElementById:el,createElement:()=>({})},window:{addEventListener(){},devicePixelRatio:2},performance:{now:()=>0},Image:class{constructor(){this.complete=true;this.naturalWidth=1536;this.naturalHeight=1024;}},console,setTimeout,clearTimeout,requestAnimationFrame(){}};
 vm.createContext(scope);
-for(const file of ['levels.js','script.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),scope);
+for(const file of ['gesture-puzzles.js','levels.js','shared-engine.js','props-art.js','temple-art.js','shared-art.js','script.js'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,file),'utf8'),scope);
 vm.runInContext(`
-keyboard=true;
-const tick=(frames=1)=>{for(let n=0;n<frames;n++)update(1/120);};
-const walkTo=(i,target,jump=false)=>{
- const p=players[i],right=i===0?'KeyD':'ArrowRight',left=i===0?'KeyA':'ArrowLeft',up=i===0?'KeyW':'ArrowUp';
- for(let n=0;n<240;n++){
-  keys={};if(Math.abs(p.x-target)>2)keys[p.x<target?right:left]=true;
-  if(jump&&n===0)keys[up]=true;
-  tick();if(n>2&&Math.abs(p.x-target)<=2&&p.ground)return;
+ for(levelIndex=0;levelIndex<6;levelIndex++){
+  resetGame();const before=JSON.stringify(session.players);drawAll();if(before!==JSON.stringify(session.players))throw Error('Renderer mutated gameplay');
+  for(const n of session.nodes)session.flags.add(n.id);for(const k of session.keys)session.flags.add(k.id);for(const p of session.level.plates)session.flags.add(p.id);session.rotorMode=2;session.flags.add('heart-open');drawAll();updateHUD();
  }
- throw Error('Unreachable ledge: level '+levelIndex+', x '+target);
-};
-for(levelIndex=0;levelIndex<LEVELS.length;levelIndex++){
- resetGame();keyboard=true;
- // Reach each altar from the actual spawn using real input and physics.
- for(let i=0;i<2;i++){
-  walkTo(i,80);walkTo(i,LEVELS[levelIndex].step.x+LEVELS[levelIndex].step.w/2,true);
-  walkTo(i,worlds[i].switch.x,true);
-  assert.equal(worlds[i].gems[0].collected,true);assert.equal(worlds[i].gems[1].collected,true);
-  keys={[i===0?'KeyS':'ArrowDown']:true};tick(Math.ceil(LEVELS[levelIndex].chargeTime*120)+2);
-  assert.equal(gateCharge[i],1,'holding charge must complete');
- }
- assert(bridgeOpen(0)&&bridgeOpen(1),'switches create the other bridge');
- keys={};tick(120);assert.equal(gateCharge[0],1,'progress persists');
- if(levelIndex<2){for(let i=0;i<2;i++){walkTo(i,worlds[i].checkpoint.x);assert(players[i].checkpoint,'landing activates checkpoint');assert(worlds[i].gems[2].collected,'third crystal reachable');}}
- // Restore a missing crystal to exercise the locked gate below.
- worlds[0].gems[2].collected=false;
- // Locked gate is physical, including position-following gesture input.
- const p=players[0];Object.assign(p,{x:510,y:408,vy:0,ground:true});
- keys={KeyD:true};tick(30);assert(p.x<=518,'keyboard cannot cross locked gate');
- keyboard=false;modelReady=true;smoothHands[0]={x:.51,y:.5};lastSeen[0]=100;
- tick(30);assert(p.x<=518,'gesture cannot cross locked gate');keyboard=true;
- // Checkpoint respawn preserves gems and charge, but does not permit falling forever.
- p.checkpoint=true;p.respawn={...worlds[0].checkpoint};p.y=550;tick();
- assert.equal(p.x,p.respawn.x);assert.equal(p.y,p.respawn.y);assert.equal(gateCharge[0],1);
- assert(worlds[0].gems[0].collected);
- // Each orb actually hurts, and cannot repeatedly kill during respawn protection.
- if(LEVELS[levelIndex].orbs.length){const o=orbAt(LEVELS[levelIndex].orbs[0],0);Object.assign(p,{x:o.x,y:o.y+10,invincible:0});const before=deaths;tick();assert.equal(deaths,before+1);}
- // Missing crystals keep the gate locked even when both switches are charged.
- worlds[0].gems[2].collected=false;assert.equal(gateOpen(0),false);worlds.forEach(w=>w.gems.forEach(g=>g.collected=true));assert(gateOpen(0));
- players.forEach((p,i)=>Object.assign(p,{x:worlds[i].goal.x,y:408,vy:0,ground:true,invincible:0}));keys={};tick();
- assert(completed,'both players can finish with all requirements');
- resetGame();assert.equal(deaths,0);assert.equal(completed,false);assert(gateCharge.every(v=>v===0));
- assert(worlds.every(w=>w.gems.every(g=>!g.collected)));
-}
-// Each hand can reach the full width without leaving its assigned preview half.
-keyboard=false;modelReady=true;
-for(let i=0;i<2;i++){
- const rawX=i===0?.99:.49;
- smoothHands[i]={x:rawX,y:.5,hand:{keypoints:Array.from({length:21},()=>({x:100,y:100}))}};lastSeen[i]=100;
- assert(getGestures(i).x<.03,'left edge of own half');smoothHands[i].x=i===0?.51:.01;assert(getGestures(i).x>.97,'right edge of own half');
-}
 `,scope);
-console.log('PASS: 3 level altar routes, collection, shared bridges, charge retention, keyboard/gesture gate collision, checkpoints, hazards, win/reset and hand movement range');
+console.log('PASS browser adapter and high-DPI rendering for all 6 maps, locked/unlocked states');
+
+// Local invariants in addition to the six no-teleport walkthroughs.
+assert.equal(new Set(LEVELS.map(l=>JSON.stringify(l.platforms))).size,6,'all maps must have distinct geometry');
+g=new SharedGame(LEVELS,0);g.players[1].x=130;pose(1,'fist');assert(!g.flags.has('ice-lock'),'wrong actor cannot trigger elemental lock');
+g.players[0].x=130;pose(0,'fist',30);assert(!g.flags.has('ice-lock'),'short transient is not enough');pose(0,'fist');assert(g.flags.has('ice-lock'));
+g=new SharedGame(LEVELS,1);Object.assign(g.players[1],{x:90,y:389,ground:true});frame();assert.equal(g.deaths,1,'fire is hurt by water');Object.assign(g.players[0],{x:90,y:389,ground:true});frame();assert.equal(g.deaths,1,'ice is safe in water');
+g=new SharedGame(LEVELS,3);g.flags.add('source');Object.assign(g.crates[0],{x:770,y:586});Object.assign(g.players[0],{x:650,y:389,ground:true});pose(0,'peace',240);assert.equal(g.mirrors.one,1,'held V must turn only once');pose(0,'palm');assert(g.flags.has('mirror-one'));pose(0,'peace');assert.equal(g.mirrors.one,1,'locked mirror must not rotate again');
+g=new SharedGame(LEVELS,5);g.flags.add('ring-ice');g.flags.add('ring-fire');g.rotorMode=2;g.rotorSelection=1;Object.assign(g.players[0],{x:330,y:364,ground:true});assert.equal(g.act(g.nodes.find(n=>n.action==='rotor-confirm'),g.players[1]),false);assert.equal(g.rotorMode,2,'never retract bridge under passenger');
+console.log('PASS role restrictions, hold debounce, elemental hazards, mirror latch and rotor passenger protection');
+
+vm.runInContext(`
+ function testHand(fingers,pinch=false){const p=Array.from({length:21},()=>({x:0,y:70}));p[0]={x:0,y:100};[5,9,13,17].forEach((m,k)=>{const x=-30+k*20;p[m]={x,y:40};p[m+1]={x,y:0};p[m+2]={x,y:20};p[m+3]={x,y:fingers[k]?-50:65};});p[4]=pinch?{x:p[8].x+1,y:p[8].y+1}:{x:-90,y:60};return p;}
+ const cases=[[[false,false,false,false],false,'fist'],[[true,true,true,true],false,'palm'],[[true,true,false,false],false,'peace'],[[false,true,true,true],true,'pinch']];
+ for(const [f,p,pose] of cases)if(classifyHand(testHand(f,p)).pose!==pose)throw Error('Classifier '+pose);
+ if(classifyHand(testHand([true,true,true,true])).jump)throw Error('Palm must not jump');
+ if(!classifyHand(testHand([true,false,false,false])).jump)throw Error('Index should jump');
+ keyboard=false;modelReady=true;lastSeen=[0,0];smoothHands=[{x:.75,hand:{keypoints:testHand([true,true,true,true])}},{x:.25,hand:{keypoints:testHand([true,true,true,true])}}];
+ if(getGestures(0).x!==.5||getGestures(1).x!==.5)throw Error('Both hands must be able to reach the shared center');
+`,scope);
+console.log('PASS hand gesture classes, jump separation and shared-center hand mapping');
+
+// Optical direction must agree with the rendered mirror surface, not an unlock flag.
+g=new SharedGame(LEVELS,3);assert.equal(g.opticalPath().length,0);g.flags.add('source');
+for(let one=0;one<3;one++)for(let two=0;two<3;two++){g.mirrors={one,two};const rays=g.opticalPath();assert.equal(!!rays[1]?.hit,one===1);assert.equal(!!rays[2]?.hit,one===1&&two===2);}
+g.mirrors={one:0,two:2};assert.equal(g.act(g.nodes.find(n=>n.id==='mirror-one'),g.players[0]),false);
+g.mirrors={one:1,two:2};assert(g.act(g.nodes.find(n=>n.id==='mirror-one'),g.players[0]));assert(g.act(g.nodes.find(n=>n.id==='mirror-two'),g.players[0]));
+console.log('PASS all 9 mirror configurations and source-to-receiver reflection geometry');
