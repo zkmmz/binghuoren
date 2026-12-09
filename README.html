@@ -1,4 +1,13 @@
-# 共生边界 · 冰火合作解谜
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>README</title>
+  <style>main { max-width: 72ch; margin: 2rem auto; padding: 0 1rem; } pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }</style>
+</head>
+<body>
+  <main><pre># 共生边界 &#183; 冰火合作解谜
 
 一张共享地图，两位元素精灵。支持键盘与摄像头手势，包含六张独立结构的合作关卡。
 
@@ -27,15 +36,15 @@
 
 需要 Node.js 20 或更新版本，无额外依赖：
 
-- npm run dev：启动 http://127.0.0.1:8766/
-- npm test：六关完整无传送通关路线、机关防软锁、输入分类与渲染检查。
-- npm run build：发布文件输出到 dist/。
+- node preview-server.js：启动 http://127.0.0.1:8766/
+- node game.test.js：六关完整无传送通关路线、机关防软锁、输入分类与渲染检查。
+- node build.js：发布文件输出到 dist/。
 
 摄像头需要 localhost 或 HTTPS、浏览器授权及模型下载网络。手势识别效果仍需真实设备验证。
 
 ## Cloudflare Pages
 
-关联 GitHub 仓库 zkmmz/binghuoren，生产分支 main，框架 None，构建命令 npm run build，输出目录 dist，根目录留空。当前修改是否已上传以 Git 提交与远端为准。
+关联 GitHub 仓库 zkmmz/binghuoren，生产分支 main，框架 None，构建命令 node build.js，输出目录 dist，根目录留空。当前修改是否已上传以 Git 提交与远端为准。
 
 ## 文件结构
 
@@ -45,3 +54,6 @@
 - temple-art.js：人物跑步、站立和空中状态素材与基础画法。
 - gesture-puzzles.js / script.js：手势分类、摄像头加载、输入适配和界面。
 - assets/backgrounds/shared-temple.png：没有人物和可交互地形的纯远景。旧六张概念原图保留作参考，不参与新地图渲染。
+</pre></main>
+</body>
+</html>
