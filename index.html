@@ -16,21 +16,21 @@
     <div><b class="iceText">ICE / 画面左侧</b><span>手掌左右移动：行走</span><span>单独伸食指：跳跃</span><span>握拳 / 张掌 / 捏合 / 比V：解谜</span></div>
     <div><b class="fireText">FIRE / 画面右侧</b><span>手掌左右移动：行走</span><span>单独伸食指：跳跃</span><span>跟随每关机关提示，保持指定手势</span></div>
   </div>
-  <div class="savePanel"><h2>旅程记录</h2><p id="saveStatus" role="status"></p><div id="recordList" class="recordList"></div></div><button id="startBtn">开启摄像头并开始 ↗</button>
+  <div class="trainingEntry"><h2>第一次来？先练一练</h2><p>无陷阱庭院，逐步练习真实移动、搬箱和手势机关。</p><button id="tutorialCamera">手势新手教学 ↗</button><button id="tutorialKeyboard" class="secondary">键盘练习</button></div><div class="savePanel"><h2>旅程记录</h2><p id="saveStatus" role="status"></p><div id="recordList" class="recordList"></div></div><button id="startBtn">开启摄像头并开始 ↗</button>
   <p class="tiny">需允许摄像头访问。建议双手同时进入画面，保持光线充足。</p>
   <p class="tiny">六张独立地图：双庭石门、Y 形水道、升降竖井、S 形回廊、配重仓库、树心枢纽。</p>
   <p class="tiny">键盘：冰 A/D 移动、W 跳跃；火 ←/→ 移动、↑ 跳跃。全部手势机关都有按键替代。</p>
   <button class="secondary" id="keyboardBtn">键盘试玩</button>
 </section>
 <section id="game" class="game hidden">
-  <div class="hud"><div><span class="dot iceDot"></span> ICE <small id="iceState">等待画面左侧的手</small></div><div class="level" id="levelTitle">CHAPTER 01 / 双庭石门</div><div><span class="dot fireDot"></span> FIRE <small id="fireState">等待画面右侧的手</small></div></div>
+  <section id="tutorialPanel" class="trainingEntry hidden" aria-label="新手教学"><span id="tutorialCount"></span><h2 id="tutorialTitle"></h2><p id="tutorialHelp"></p><p id="tutorialFeedback" role="status" aria-live="polite"></p><button id="tutorialNext" disabled>完成操作后继续</button><button id="tutorialAgain" class="secondary">重练本步</button></section><div class="hud"><div><span class="dot iceDot"></span> ICE <small id="iceState">等待画面左侧的手</small></div><div class="level" id="levelTitle">CHAPTER 01 / 双庭石门</div><div><span class="dot fireDot"></span> FIRE <small id="fireState">等待画面右侧的手</small></div></div>
   <div class="sessionControls"><button id="pauseBtn" class="secondary">暂停 · Esc</button><button id="menuBtn" class="secondary">返回菜单</button><label>音乐音量 <input id="musicVolume" type="range" min="0" max="100" value="60" aria-label="音乐音量"><output id="volumeValue">60%</output></label></div><label class="levelPicker">选择关卡 <select id="levelSelect" aria-label="选择关卡"></select></label><div class="progressRow"><span id="levelObjective">收集晶石，开启共生之桥</span><span id="runStats">00:00 · 复位 0 次</span></div>
   <p id="puzzleHelp" class="gestureGuide" role="status"></p><p class="gestureGuide">冰：S 握拳 / E 张掌 / Q 捏合 / R 比 V　 ·　 火：↓ 握拳 / J 张掌 / K 捏合 / L 比 V<br>摄像头：单独伸食指跳跃；捏合时其余手指自然伸展。机关需保持手势，完成后松手再输入下一项；捏合抓取／放下箱子，V 切换、张掌确认。</p><div class="worlds sharedWorlds"><div class="world sharedWorld"><div class="worldLabel">共享遗迹 · 冰火合作</div><canvas id="sharedCanvas" tabindex="0" width="960" height="640" aria-label="冰火双角色共享关卡"></canvas></div></div>
   <div class="taskRow"><span class="iceText" id="iceTask"></span><span class="fireText" id="fireTask"></span></div><div class="bottom">
     <div class="tip" id="tip">移动双手，分别引导两位精灵。先冻结冰机关，再让火精灵通过桥梁。</div>
     <div class="meters"><span>冰·操作进度</span><div class="meter"><i id="iceMeter"></i></div><span>火·操作进度</span><div class="meter fireMeter"><i id="fireMeter"></i></div></div>
     <button id="resetObjects" class="secondary">物体复位</button><button id="restartBtn" class="secondary">重置关卡</button>
-    <button id="bgmToggle" class="secondary" aria-pressed="false">开启背景音乐</button>
+    <button id="sfxToggle" class="secondary" aria-pressed="true">拾取音效：开</button><button id="bgmToggle" class="secondary" aria-pressed="false">开启背景音乐</button>
     <button id="camToggle" class="secondary">显示摄像头</button>
     <button id="retryCamera" class="secondary">启动 / 重试手势</button>
     <button id="switchKeyboard" class="secondary">切换键盘控制</button>
@@ -49,5 +49,6 @@
 <script src="shared-art.js"></script>
 <script src="progress.js"></script>
 <script src="bgm.js"></script>
+<script src="tutorial.js"></script>
 <script src="script.js"></script>
 </body></html>

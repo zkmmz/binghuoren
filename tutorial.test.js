@@ -1,0 +1,8 @@
+const fs=require('fs'),vm=require('vm');const c={console};vm.createContext(c);for(const file of ['shared-engine.js','tutorial.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+file,'utf8'),c);
+vm.runInContext(`
+const t=new Tutorial();const empty=()=>({move:0,jump:false,pose:'none'});function tick(inputs,n=1){for(let k=0;k<n;k++){t.game.tick(1/120,inputs);t.advance(inputs);}}function pose(p){tick([0,1].map(()=>({...empty(),pose:p})),90);tick([empty(),empty()],20);}function next(){if(!t.complete||!t.next())throw Error('Cannot complete stage '+t.step);}
+if(t.next())throw Error('Incomplete tutorial may not advance');pose('fist');if(t.complete)throw Error('Wrong recognition gesture accepted');pose('palm');next();
+function go(targets){for(let n=0;n<450;n++)tick(t.game.players.map((p,i)=>({...empty(),move:Math.abs(targets[i]-p.x)<2?0:Math.sign(targets[i]-p.x)})));}
+go([400,560]);next();pose('fist');if(!t.game.flags.has('learn-0'))throw Error('No real fist mechanism');next();pose('palm');next();pose('pinch');if(t.game.crates.some(b=>b.held===null))throw Error('Boxes not actually picked up');next();pose('pinch');go([394,566]);pose('pinch');tick([empty(),empty()],90);if(!t.game.flags.has('box-0')||!t.game.flags.has('box-1'))throw Error('Boxes did not activate real plates');next();pose('peace');next();
+tick([empty(),empty()],90);if(t.complete)throw Error('Jump accepted without jumping');tick([0,1].map(()=>({...empty(),jump:true})),1);tick([empty(),empty()],180);next();go([420,540]);if(!t.complete||!t.game.players.every(p=>p.goal))throw Error('Exit requires both players');console.log('PASS all nine tutorial steps with real physics, real gestures, crate transport, jumping and cooperative exit');
+`,c);

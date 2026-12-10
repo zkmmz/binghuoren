@@ -113,6 +113,6 @@ sharedNode=function(c,n,g){if(!facilityArt.ready){geometricNode(c,n,g);return;}c
  facilitySprite(c,id,p.x-w/2,p.y+16-h,w,h);
  if(n.mirror){c.save();c.translate(p.x,p.y-10);c.rotate(g.level.optics.angles[n.mirror][g.mirrors[n.mirror]]*Math.PI/180);facilitySprite(c,11,-24,-4,48,8);c.restore();}
  if(done){propGem(c,p.x,p.y-12,n.actor===1?'#ffbf7c':'#b4edeb',4);}if(n.action==='password'){for(let i=0;i<3;i++)propGem(c,p.x-19+i*19,p.y+7,i<n.index?'#ffe29d':'#596977',2.5);}
- c.fillStyle='#132b29ee';c.fillRect(p.x-43,p.y-68,86,18);c.textAlign='center';c.font='11px sans-serif';c.fillStyle=done?'#d7efaf':'#fff0cc';c.fillText(done?'已锁定':NODE_TITLES[n.kind]||'操作机关',p.x,p.y-55);c.restore();};
+ c.fillStyle='#132b29ee';c.fillRect(p.x-43,p.y-68,86,18);c.textAlign='center';c.font='11px sans-serif';c.fillStyle=done?'#d7efaf':'#fff0cc';c.fillText(done?'已锁定':n.kind==='password'?'火 '+(n.index+1)+'/3 '+POSE_LABELS[n.sequence[n.index]]:NODE_TITLES[n.kind]||'操作机关',p.x,p.y-55);c.restore();};
 const geometricCrate=sharedCrate;
 sharedCrate=function(c,b){if(!facilitySprite(c,b.type==='light'?8:9,b.x-17,b.y-17,34,31))geometricCrate(c,b);};

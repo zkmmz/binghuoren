@@ -60,7 +60,7 @@ const ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'?()=>(
 function el(id){if(!els.has(id))els.set(id,{style:{},classList:{add(){},remove(){},toggle(){}},appendChild(){},getContext:()=>ctx,addEventListener(){},clientWidth:960,width:960,height:640,textContent:''});return els.get(id);}
 const scope={document:{getElementById:el,createElement:()=>({})},window:{addEventListener(){},devicePixelRatio:2},performance:{now:()=>0},Image:class{constructor(){this.complete=true;this.naturalWidth=1536;this.naturalHeight=1024;}},console,setTimeout,clearTimeout,requestAnimationFrame(){}};
 vm.createContext(scope);
-for(const file of ['gesture-puzzles.js','levels.js','shared-engine.js','props-art.js','temple-art.js','shared-art.js','progress.js','script.js'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,file),'utf8'),scope);
+for(const file of ['gesture-puzzles.js','levels.js','shared-engine.js','props-art.js','temple-art.js','shared-art.js','progress.js','tutorial.js','script.js'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,file),'utf8'),scope);
 vm.runInContext(`
  for(levelIndex=0;levelIndex<6;levelIndex++){
   resetGame();const before=JSON.stringify(session.players);drawAll();if(before!==JSON.stringify(session.players))throw Error('Renderer mutated gameplay');
@@ -114,3 +114,19 @@ vm.runInContext(`
  resetGame();session.complete=true;session.time=12;session.gems.forEach(g=>g.collected=true);updateHUD();const first=JSON.stringify(journey.data.records[0]);session.time=90;updateHUD();if(JSON.stringify(journey.data.records[0])!==first)throw Error('Completion recorded multiple times');
 `,scope);
 console.log('PASS six-map save restoration, pause/resume timing, menu cleanup and one-time completion records');
+
+vm.runInContext(`let pickupSounds=0;window.GameAudio={setPaused(){},pickup(n){pickupSounds+=n;}};levelIndex=0;resetGame();running=true;keyboard=true;keys={};const crystal=session.gems[0];session.players[0].x=crystal.x;session.players[0].y=crystal.y+12;loop(2000);loop(2016);if(pickupSounds!==1)throw Error('Pickup sound must occur exactly once per collected crystal');const savedPickup=JSON.parse(JSON.stringify(journey.data.run));saveJourney();const restoredPickup=JSON.parse(JSON.stringify(journey.data.run));resetGame();restoreJourney(restoredPickup);loop(2032);if(pickupSounds!==1)throw Error('Restoring collected crystal must not replay sound');`,scope);
+console.log('PASS one pickup sound per crystal and no sound on restored collections');
+
+vm.runInContext(`
+ const noisyFist=testHand([false,false,false,false]);noisyFist[16].y=-30;if(classifyHand(noisyFist).pose!=='fist')throw Error('One noisy non-pointing finger should tolerate a fist');
+ const filter=new PoseStabilizer();filter.update({pose:'fist',jump:false},0);if(filter.update({pose:'fist',jump:false},100).pose!=='fist')throw Error('Stable fist not accepted');
+ if(filter.update({pose:'none',jump:false},160).pose!=='fist')throw Error('Brief fist jitter not bridged');if(filter.update({pose:'none',jump:false},230).pose!=='none')throw Error('Unknown pose stuck as fist');
+ filter.update({pose:'fist',jump:false},300);filter.update({pose:'fist',jump:false},400);if(!filter.update({pose:'none',jump:true},420).jump)throw Error('Jump swallowed by fist filter');filter.reset();if(filter.pose!=='none')throw Error('Stale hand not reset');
+`,scope);
+console.log('PASS noisy fist tolerance, temporal jitter filter, release timeout and jump separation');
+g=new SharedGame(LEVELS,4);Object.assign(g.players[1],{x:780,y:364,ground:true});pose(1,'fist');const password=g.nodes.find(n=>n.id==='password');assert.equal(password.index,1);pose(1,'fist');assert.equal(password.index,1,'repeating previous password step must not reset or advance');pose(1,'palm',24);pose(1,'peace',24);assert.equal(password.index,1,'different partial poses cannot combine their hold time');pose(1,'palm');assert.equal(password.index,2);pose(1,'palm');assert.equal(password.index,2);pose(1,'peace');assert(g.flags.has('password'));
+console.log('PASS fifth chapter password debounce, per-pose hold and repeated-step tolerance');
+
+vm.runInContext(`levelIndex=0;resetGame();running=false;saveJourney();const savedBeforeTutorial=JSON.stringify(journey.data.run);launchTutorial(true);if(!tutorial||session!==tutorial.game)throw Error('Tutorial not active');saveJourney();if(JSON.stringify(journey.data.run)!==savedBeforeTutorial)throw Error('Tutorial overwrote formal save');updateHUD();drawAll();setPaused(true);if(!paused)throw Error('Tutorial cannot pause');setPaused(false);returnToMenu();if(tutorial||running||JSON.stringify(journey.data.run)!==savedBeforeTutorial)throw Error('Tutorial exit damaged formal progress');`,scope);
+console.log('PASS tutorial adapter, pause and formal save isolation');

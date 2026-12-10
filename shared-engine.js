@@ -62,18 +62,23 @@ class SharedGame {
  }
  interact(p,input,dt){
   const pose=input.pose||'none';
-  if(p.lastPose!==pose){p.consumed=false;p.lastPose=pose;}
+  const poseChanged=p.lastPose!==pose;
+  if(poseChanged){p.consumed=false;p.lastPose=pose;}
   p.pinchHold=pose==='pinch'&&!p.consumed?p.pinchHold+dt:0;
-  const choices=this.nodes.filter(n=>!this.nodeDone(n)&&this.has(n.requires)&&(n.actor==null||n.actor===p.actor)&&p.ground&&this.near(p,this.nodePosition(n))&&(n.kind===pose||n.kind==='password'&&pose!=='none'));
+  const choices=this.nodes.filter(n=>!this.nodeDone(n)&&this.has(n.requires)&&(n.actor==null||n.actor===p.actor)&&p.ground&&this.near(p,this.nodePosition(n),n.kind==='password'?45:35)&&(n.kind===pose||n.kind==='password'&&pose!=='none'));
   const n=choices.sort((a,b)=>Math.abs(p.x-this.nodePosition(a).x)-Math.abs(p.x-this.nodePosition(b).x))[0];
   for(const item of this.nodes)if(item!==n)item.progress[p.actor]=Math.max(0,item.progress[p.actor]-dt*2);
   if(p.consumed)return;
   if(!n){if(pose==='pinch'&&p.pinchHold>=.22&&this.dropOrPick(p)){p.consumed=true;p.pinchHold=0;}return;}
+  if(n.kind==='password'){
+   if(poseChanged)n.progress[p.actor]=0;
+   if(n.index>0&&pose===n.sequence[n.index-1]){n.progress[p.actor]=0;return;}
+  }
   n.progress[p.actor]+=dt;
   if(n.progress[p.actor]+1e-8<n.hold)return;
   n.progress[p.actor]=0;p.consumed=true;
   if(n.action==='password'){
-   if(pose===n.sequence[n.index])n.index++;else{n.index=pose===n.sequence[0]?1:0;this.message='顺序不符，密码已回到第一步';}
+   if(pose===n.sequence[n.index]){n.index++;this.message=n.index===n.sequence.length?'密码完成，跨房桥已展开':'第 '+n.index+' 步成功；接下来'+({fist:'握拳',palm:'张掌',peace:'比 V'})[n.sequence[n.index]];}else{n.index=pose===n.sequence[0]?1:0;this.message='顺序不符，密码已回到第一步';}
    if(n.index===n.sequence.length)this.flags.add(n.id);
   }else this.act(n,p);
  }
