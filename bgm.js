@@ -1,7 +1,10 @@
 (() => {
   const toggle = document.getElementById('bgmToggle');
   const AudioContext = window.AudioContext || window.webkitAudioContext;
+  let volume=.6,paused=false,preferred=true,onSettings=()=>{};
+  window.GameAudio={configure(settings,change){volume=settings.volume;preferred=settings.music;onSettings=change;},setVolume(v){volume=Math.max(0,Math.min(1,v));if(output)output.gain.value=paused||!enabled?0:volume;},setPaused(v){paused=v;if(output)output.gain.value=paused||!enabled?0:volume;if(context)nextBeat=context.currentTime+.03;}};
   if (!AudioContext) {
+    window.GameAudio={configure(){},setVolume(){},setPaused(){}};
     toggle.disabled = true;
     return;
   }
@@ -32,6 +35,7 @@
   }
 
   function schedule() {
+    if(paused)return;
     nextBeat = Math.max(nextBeat, context.currentTime);
     while (nextBeat < context.currentTime + 0.2) {
       const note = melody[step % melody.length];
@@ -63,7 +67,7 @@
       }
       await context.resume();
       if (request !== currentRequest) return;
-      output.gain.value = 1;
+      output.gain.value = paused?0:volume;
       nextBeat = context.currentTime + 0.03;
       schedule();
       timer = setInterval(schedule, 80);
@@ -75,8 +79,8 @@
   }
 
   for (const id of ['startBtn', 'keyboardBtn']) {
-    document.getElementById(id).addEventListener('click', start, { once: true });
+    document.getElementById(id).addEventListener('click', ()=>{if(preferred)start();});
   }
-  toggle.addEventListener('click', () => enabled ? stop() : start());
+  toggle.addEventListener('click', () => {preferred=!enabled;onSettings({music:preferred});if(enabled)stop();else start();});
   window.addEventListener('pagehide', stop);
 })();

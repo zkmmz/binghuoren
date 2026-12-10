@@ -57,10 +57,10 @@ idle(5);for(let n=0;n<160;n++)frame([{pose:'palm'},{pose:'palm'}]);assert(g.comp
 // Browser adapter and renderer smoke test across all chapters and graph states.
 const vm=require('node:vm');const els=new Map();
 const ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
-function el(id){if(!els.has(id))els.set(id,{style:{},classList:{add(){},remove(){}},appendChild(){},getContext:()=>ctx,addEventListener(){},clientWidth:960,width:960,height:640,textContent:''});return els.get(id);}
+function el(id){if(!els.has(id))els.set(id,{style:{},classList:{add(){},remove(){},toggle(){}},appendChild(){},getContext:()=>ctx,addEventListener(){},clientWidth:960,width:960,height:640,textContent:''});return els.get(id);}
 const scope={document:{getElementById:el,createElement:()=>({})},window:{addEventListener(){},devicePixelRatio:2},performance:{now:()=>0},Image:class{constructor(){this.complete=true;this.naturalWidth=1536;this.naturalHeight=1024;}},console,setTimeout,clearTimeout,requestAnimationFrame(){}};
 vm.createContext(scope);
-for(const file of ['gesture-puzzles.js','levels.js','shared-engine.js','props-art.js','temple-art.js','shared-art.js','script.js'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,file),'utf8'),scope);
+for(const file of ['gesture-puzzles.js','levels.js','shared-engine.js','props-art.js','temple-art.js','shared-art.js','progress.js','script.js'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,file),'utf8'),scope);
 vm.runInContext(`
  for(levelIndex=0;levelIndex<6;levelIndex++){
   resetGame();const before=JSON.stringify(session.players);drawAll();if(before!==JSON.stringify(session.players))throw Error('Renderer mutated gameplay');
@@ -95,3 +95,22 @@ for(let one=0;one<3;one++)for(let two=0;two<3;two++){g.mirrors={one,two};const r
 g.mirrors={one:0,two:2};assert.equal(g.act(g.nodes.find(n=>n.id==='mirror-one'),g.players[0]),false);
 g.mirrors={one:1,two:2};assert(g.act(g.nodes.find(n=>n.id==='mirror-one'),g.players[0]));assert(g.act(g.nodes.find(n=>n.id==='mirror-two'),g.players[0]));
 console.log('PASS all 9 mirror configurations and source-to-receiver reflection geometry');
+
+vm.runInContext(`facilityArt.ready=true;facilityArt.cells=Array.from({length:20},(_,i)=>({x:i%5*100,y:Math.floor(i/5)*100,w:90,h:90}));for(levelIndex=0;levelIndex<6;levelIndex++){resetGame();drawAll();for(const n of session.nodes)session.flags.add(n.id);for(const p of session.level.plates)session.flags.add(p.id);session.rotorMode=2;drawAll();}facilityArt.ready=false;`,scope);
+console.log('PASS painted facility rendering across all 6 maps and unlock states');
+
+// Exercise real atlas construction as well as the ready/fallback render branches.
+vm.runInContext(`facilityArt.ready=false;facilityArt.cells=[];const atlasTestContext=new Proxy({getImageData:()=>({data:new Uint8ClampedArray(1000*800*4).fill(255)})},{get:(o,k)=>k in o?o[k]:k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});document.createElement=()=>({getContext:()=>atlasTestContext});prepareFacilityArt();if(!facilityArt.ready||facilityArt.cells.length!==20)throw Error('Incomplete facility atlas');for(const cell of facilityArt.cells)if(cell.w<=0||cell.h<=0)throw Error('Empty facility cell');`,scope);
+console.log('PASS construction of 20 code-native facility atlas cells');
+
+vm.runInContext(`
+ for(levelIndex=0;levelIndex<6;levelIndex++){
+  resetGame();session.time=17.5;session.deaths=2;session.players[0].x+=7;session.flags.add('test-flag');session.nodes[0].progress[0]=.3;session.mirrors.one=1;if(session.crates.length)session.crates[0].held=0;
+  saveJourney();const saved=JSON.parse(JSON.stringify(journey.data.run));const x=session.players[0].x;resetGame();if(!restoreJourney(saved)||session.time!==17.5||session.players[0].x!==x||!session.flags.has('test-flag')||session.nodes[0].progress[0]!==.3)throw Error('Snapshot restore '+levelIndex);
+ }
+ levelIndex=0;resetGame();running=true;keyboard=true;setPaused(true);const pausedTime=session.time;loop(1000);if(session.time!==pausedTime)throw Error('Pause advanced timer');setPaused(false);loop(1016);loop(1032);if(session.time<=pausedTime)throw Error('Resume failed');
+ saveJourney();const invalid=JSON.parse(JSON.stringify(journey.data.run));invalid.state.players[0].x=null;resetGame();if(restoreJourney(invalid))throw Error('Corrupt snapshot accepted');
+ returnToMenu();if(running||cameraOn||starting)throw Error('Menu did not stop session');
+ resetGame();session.complete=true;session.time=12;session.gems.forEach(g=>g.collected=true);updateHUD();const first=JSON.stringify(journey.data.records[0]);session.time=90;updateHUD();if(JSON.stringify(journey.data.records[0])!==first)throw Error('Completion recorded multiple times');
+`,scope);
+console.log('PASS six-map save restoration, pause/resume timing, menu cleanup and one-time completion records');

@@ -6,6 +6,33 @@ let handModel=null,detections=[],running=false,cameraOn=false,showCam=false,last
 let keyboard=false,keys={},starting=false,trackingMessage='',trackingStartedAt=0,cameraSession=0;
 let smoothHands=[null,null],lastSeen=[0,0],levelIndex=0,elapsed=0;
 const session=new SharedGame(LEVELS);
+let storage;try{storage=window.localStorage;}catch{}
+const journey=new GameStore(storage,LEVELS.length);levelIndex=journey.data.current;
+let frameId=0,paused=false,booting=true,resultRecorded=false,saveClock=0;
+const snapshotFields=['time','deaths','players','nodes','lifts','crates','keys','gems','mirrors','rotorSelection','rotorMode','syncProgress','message'];
+function saveJourney(){if(booting)return;journey.data.current=levelIndex;if(!session.complete){const state={};for(const key of snapshotFields)state[key]=session[key];state.flags=[...session.flags];journey.data.run=JSON.parse(JSON.stringify({index:levelIndex,state}));}journey.save();}
+function restoreJourney(run){
+ try{if(!run||run.index!==levelIndex)return false;const d=run.state;
+ const finite=v=>typeof v==='number'?Number.isFinite(v)&&Math.abs(v)<1e8:typeof v==='string'?v.length<1000:Array.isArray(v)?v.length<1000&&v.every(finite):v&&typeof v==='object'?Object.values(v).every(finite):v===null||typeof v==='boolean';
+ if(!d||!finite(d)||!Array.isArray(d.flags)||!d.flags.every(f=>typeof f==='string'))return false;
+ for(const key of ['players','nodes','lifts','crates','keys','gems'])if(!Array.isArray(d[key])||d[key].length!==session[key].length)return false;
+ if(!Number.isFinite(d.time)||d.time<0||!Number.isInteger(d.deaths)||d.deaths<0)return false;
+ if(d.players.some((p,i)=>p.actor!==i||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Array.isArray(p.inventory)))return false;
+ for(const key of ['nodes','crates','keys'])if(d[key].some((item,i)=>item.id!==session[key][i].id))return false;
+ if(!d.mirrors||!['one','two'].every(k=>Number.isInteger(d.mirrors[k])&&d.mirrors[k]>=0&&d.mirrors[k]<3))return false;
+ const matches=(value,base)=>base===undefined?true:base===null?value===null||value===0||value===1||typeof value==='object':Array.isArray(base)?Array.isArray(value)&&(base.length===0||value.length===base.length&&value.every((v,i)=>matches(v,base[i]))):typeof base==='object'?value!==null&&typeof value==='object'&&Object.keys(base).every(k=>matches(value[k],base[k])):typeof value===typeof base;
+ for(const key of snapshotFields)if(!(key in d)||!matches(d[key],session[key]))return false;
+ for(const key of snapshotFields)session[key]=d[key];session.flags=new Set(d.flags);
+ session.players.forEach(p=>{p.vx=0;p.prevJump=false;p.lastPose='none';p.consumed=false;p.checkpoint=session.level.checkpoints.find(cp=>cp.x===p.checkpoint?.x&&cp.y===p.checkpoint?.y)||null;});return true;
+ }catch{return false;}
+}
+function renderJourney(){
+ const host=$('recordList');host.replaceChildren?.();
+ LEVELS.forEach((l,i)=>{const b=document.createElement('button');b.className='secondary'+(i===levelIndex?' selected':'');const r=journey.data.records[i];b.textContent=(i+1)+'. '+l.name+' · '+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'未通关');const small=document.createElement('small');small.textContent=r?'最快 '+r.time.toFixed(1)+' 秒 · 最少复位 '+r.deaths+' 次 · 最多晶石 '+r.gems+'/'+l.gems.length:'挑战：通关 / 全部晶石 / 零复位，各得一星';b.appendChild?.(small);b.addEventListener?.('click',()=>{levelIndex=i;journey.data.current=i;if(journey.data.run?.index!==i)journey.data.run=null;journey.save();renderJourney();});host.appendChild(b);});
+ $('saveStatus').textContent=(journey.available?'进度保存在本机浏览器。':'浏览器存储不可用，本次仍可游玩。')+' 当前：第 '+(levelIndex+1)+' 关'+(journey.data.run?.index===levelIndex?' · 可恢复关内进度':' · 从关卡起点开始');
+}
+function setPaused(value){if(!running||session.complete)return;paused=value;keys={};lastTime=0;smoothHands=[null,null];lastSeen=[0,0];$('pausePanel').classList.toggle('hidden',!value);window.GameAudio?.setPaused(value);if(value){saveJourney();$('resumeBtn').focus?.();}else canvas.focus?.();}
+function returnToMenu(){saveJourney();running=false;window.cancelAnimationFrame?.(frameId);paused=false;keys={};++cameraSession;starting=false;stopCamera();cameraBox.style.display='none';$('retryCamera').disabled=false;game.classList.add('hidden');intro.classList.remove('hidden');$('pausePanel').classList.add('hidden');$('win').classList.add('hidden');window.GameAudio?.setPaused(true);renderJourney();$('keyboardBtn').focus?.();}
 function setStatus(i,t){$(i===0?'iceState':'fireState').textContent=t;}
 function reportTracking(message){trackingMessage=message;trackingStatus.textContent=message;}
 function withTimeout(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));}
@@ -22,7 +49,7 @@ function stopCamera(){
 }
 
 function configureCanvas(){const scale=Math.min(3,Math.max(1,(canvas.clientWidth||W)/W*(window.devicePixelRatio||1)));const w=Math.round(W*scale),h=Math.round(H*scale);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}canvas.renderScale=canvas.width/W;}
-function resetGame(){session.reset(levelIndex);elapsed=0;lastTime=0;$("win").classList.add('hidden');$("levelTitle").textContent='CHAPTER 0'+(levelIndex+1)+' / '+LEVELS[levelIndex].name;$("levelSelect").value=String(levelIndex);$("puzzleHelp").textContent=LEVELS[levelIndex].hint;configureCanvas();drawAll();updateHUD();}
+function resetGame(){paused=false;resultRecorded=false;$('pausePanel').classList.add('hidden');window.GameAudio?.setPaused(false);session.reset(levelIndex);elapsed=0;lastTime=0;$("win").classList.add('hidden');$("levelTitle").textContent='CHAPTER 0'+(levelIndex+1)+' / '+LEVELS[levelIndex].name;$("levelSelect").value=String(levelIndex);$("puzzleHelp").textContent=LEVELS[levelIndex].hint;configureCanvas();drawAll();updateHUD();saveJourney();}
 function drawAll(){elapsed=session.time;const scale=canvas.renderScale||1;context.setTransform(scale,0,0,scale,0,0);context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';paintSharedWorld(context,session);}
 function roundedRect(c,x,y,w,h,r,fill){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();}
 function nextAction(i){const p=session.players[i];return session.nodes.filter(n=>!session.nodeDone(n)&&session.has(n.requires)&&(n.actor==null||n.actor===i)).sort((a,b)=>Math.hypot(p.x-session.nodePosition(a).x,p.y-session.nodePosition(a).y)-Math.hypot(p.x-session.nodePosition(b).x,p.y-session.nodePosition(b).y))[0];}
@@ -46,13 +73,13 @@ function updateHUD(){
  $("levelObjective").textContent=LEVELS[levelIndex].shape+' · 奖励晶石 '+session.gems.filter(g=>g.collected).length+'/'+session.gems.length;
  for(let i=0;i<2;i++){const next=nextAction(i);$(i===0?'iceTask':'fireTask').textContent=actorObjective(i,next);$(i===0?'iceMeter':'fireMeter').style.width=(next?next.progress[i]/next.hold*100:session.has(session.level.goals[i].requires)?100:0)+'%';}
  $("tip").textContent=session.message||LEVELS[levelIndex].hint;
- if(session.complete){$("win").classList.remove('hidden');$("winTitle").textContent=levelIndex===5?'世界树心已苏醒':LEVELS[levelIndex].name+' · 完成';$("winSummary").textContent='用时 '+secs+' 秒 · 复位 '+session.deaths+' 次 · 奖励晶石 '+session.gems.filter(g=>g.collected).length+'/'+session.gems.length;$("nextBtn").textContent=levelIndex===5?'从第一关再挑战 ↗':'下一关 ↗';}
+ if(session.complete){if(!resultRecorded){const stars=journey.record(levelIndex,session.time,session.deaths,session.gems.filter(g=>g.collected).length,session.gems.length);resultRecorded=true;journey.data.current=levelIndex;journey.save();}$("win").classList.remove('hidden');$("winTitle").textContent=levelIndex===5?'世界树心已苏醒':LEVELS[levelIndex].name+' · 完成';$("winSummary").textContent='本次 '+('★'.repeat(1+(session.gems.every(g=>g.collected)?1:0)+(session.deaths===0?1:0)))+' · 用时 '+secs+' 秒 · 复位 '+session.deaths+' 次 · 奖励晶石 '+session.gems.filter(g=>g.collected).length+'/'+session.gems.length;$("nextBtn").textContent=levelIndex===5?'从第一关再挑战 ↗':'下一关 ↗';}
 }
 async function start(useKeyboard=false){
  if(starting&&!useKeyboard)return;
  const cameraRequest=++cameraSession;
- keyboard=useKeyboard;intro.classList.add("hidden");game.classList.remove("hidden");resetGame();
- if(!running){running=true;lastTime=0;requestAnimationFrame(loop);}
+ const savedRun=journey.data.run;const alreadyPlaying=running;keyboard=useKeyboard;intro.classList.add("hidden");game.classList.remove("hidden");if(!alreadyPlaying){resetGame();restoreJourney(savedRun);saveJourney();drawAll();updateHUD();}setPaused(false);window.GameAudio?.setPaused(false);
+ if(!running){running=true;lastTime=0;frameId=requestAnimationFrame(loop);}
  if(keyboard){canvas.focus?.();starting=false;$("retryCamera").disabled=false;stopCamera();reportTracking("键盘：冰 A/D 移动 W 跳跃，S握拳 E张掌 Q捏合 R比V；火 ←/→移动 ↑跳跃，↓握拳 J张掌 K捏合 L比V。");setStatus(0,"键盘控制");setStatus(1,"键盘控制");return;}
  starting=true;$("retryCamera").disabled=true;
  try{
@@ -128,16 +155,19 @@ function getGestures(i){
 
 function loop(now){
  if(!running)return;const dt=Math.min((now-(lastTime||now))/1000,.035);lastTime=now;
- if(keyboard||modelReady){const inputs=session.players.map((p,i)=>{const g=getGestures(i);let move=keyboard?g.x:clamp((g.x*W-p.x)*5/210,-1,1);if(!keyboard&&(!smoothHands[i]||performance.now()-lastSeen[i]>220))move=0;
+ if(!paused&&(keyboard||modelReady)){const inputs=session.players.map((p,i)=>{const g=getGestures(i);let move=keyboard?g.x:clamp((g.x*W-p.x)*5/210,-1,1);if(!keyboard&&(!smoothHands[i]||performance.now()-lastSeen[i]>220))move=0;
  if(!keyboard&&p.ground&&session.nodes.some(n=>!session.nodeDone(n)&&session.has(n.requires)&&(n.actor==null||n.actor===i)&&session.near(p,session.nodePosition(n),28)&&(g.pose===n.kind||n.kind==='password'&&g.pose!=='none')))move=0;
  if(!keyboard&&p.ground&&g.pose==='pinch'&&session.crates.some(b=>b.held===i||b.held===null&&Math.hypot(b.x-p.x,b.y-p.y)<58))move=0;
  if(!keyboard&&p.ground&&session.level.sync&&g.pose==='palm'&&session.near(p,session.level.sync.positions[i],26))move=0;
  return {move,jump:g.jump,pose:g.pose};});session.tick(dt,inputs);}
- drawAll();updateHUD();if(cameraOn&&modelReady&&!keyboard){if(now-(lastDetectAt||trackingStartedAt)>8000)reportTracking('识别暂停，请重试手势或切换键盘');drawHandDebug();}requestAnimationFrame(loop);
+ if(!paused){saveClock+=dt;if(saveClock>=2){saveClock=0;saveJourney();}}drawAll();updateHUD();if(cameraOn&&modelReady&&!keyboard){if(now-(lastDetectAt||trackingStartedAt)>8000)reportTracking('识别暂停，请重试手势或切换键盘');drawHandDebug();}frameId=requestAnimationFrame(loop);
 }
 $("startBtn").addEventListener('click',()=>start(false));$("keyboardBtn").addEventListener('click',()=>start(true));$("switchKeyboard").addEventListener('click',()=>start(true));$("retryCamera").addEventListener('click',()=>start(false));
 $("restartBtn").addEventListener('click',resetGame);$("againBtn").addEventListener('click',resetGame);$("resetObjects").addEventListener('click',()=>session.resetObjects());
 $("nextBtn").addEventListener('click',()=>{levelIndex=(levelIndex+1)%LEVELS.length;resetGame();});
 $("camToggle").addEventListener('click',()=>{showCam=!showCam;cameraBox.style.display=showCam?'block':'none';$("camToggle").textContent=showCam?'隐藏摄像头':'显示摄像头';});
-window.addEventListener('keydown',e=>{if(e.target?.tagName==='SELECT'||e.target?.tagName==='INPUT')return;keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>keys={});window.addEventListener('pagehide',stopCamera);window.addEventListener('resize',()=>{configureCanvas();drawAll();});
-for(let i=0;i<LEVELS.length;i++){const option=document.createElement('option');option.value=String(i);option.textContent=(i+1)+'. '+LEVELS[i].name;$("levelSelect").appendChild(option);}$("levelSelect").addEventListener('change',e=>{levelIndex=Number(e.target.value);resetGame();canvas.focus?.();});resetGame();
+window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();setPaused(!paused);return;}if(paused){if(e.code==='Tab'){e.preventDefault();const a=$('resumeBtn'),b=$('pauseMenuBtn');(document.activeElement===a?b:a).focus?.();}return;}if(e.target?.tagName==='SELECT'||e.target?.tagName==='INPUT')return;keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{keys={};setPaused(true);});window.addEventListener('pagehide',()=>{saveJourney();stopCamera();});window.addEventListener('resize',()=>{configureCanvas();drawAll();});
+for(let i=0;i<LEVELS.length;i++){const option=document.createElement('option');option.value=String(i);option.textContent=(i+1)+'. '+LEVELS[i].name;$("levelSelect").appendChild(option);}$("levelSelect").addEventListener('change',e=>{levelIndex=Number(e.target.value);resetGame();canvas.focus?.();});resetGame();booting=false;renderJourney();
+$('pauseBtn').addEventListener('click',()=>setPaused(true));$('resumeBtn').addEventListener('click',()=>setPaused(false));for(const id of ['menuBtn','pauseMenuBtn'])$(id).addEventListener('click',returnToMenu);document.addEventListener?.('visibilitychange',()=>{if(document.hidden)setPaused(true);});
+$('musicVolume').value=String(Math.round(journey.data.settings.volume*100));$('volumeValue').textContent=$('musicVolume').value+'%';$('musicVolume').addEventListener('input',e=>{journey.data.settings.volume=Number(e.target.value)/100;$('volumeValue').textContent=e.target.value+'%';window.GameAudio?.setVolume(journey.data.settings.volume);journey.save();});
+window.GameAudio?.configure(journey.data.settings,(settings)=>{Object.assign(journey.data.settings,settings);journey.save();});
