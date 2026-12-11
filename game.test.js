@@ -141,3 +141,8 @@ vm.runInContext(`
  for(let i=0;i<100;i++){autoNow+=16;loop(autoNow);}if(tutorial||running||!journey.data.tutorialComplete)throw Error('Final tutorial step did not return to chapter selection');if(journey.data.run.state.time!==37.4)throw Error('Formal save lost when opening chapter map');returnToMenu();
 `,scope);
 console.log('PASS automatic tutorial progression, success delay, pause/retry/exit cancellation and automatic formal save restore');
+
+ctx.createRadialGradient=()=>({addColorStop(){}});scope.cancelAnimationFrame=()=>{};scope.requestAnimationFrame=fn=>{scope.victoryFrame=fn;return 1;};vm.runInContext(fs.readFileSync(__dirname+'/victory.js','utf8'),scope);
+vm.runInContext(`let cinematicPlays=0;const originalVictoryPlay=window.VictoryScene.play;window.VictoryScene.play=(data)=>{cinematicPlays++;originalVictoryPlay(data);};levelIndex=0;resetGame();session.complete=true;session.time=80;updateHUD();updateHUD();if(cinematicPlays!==1||!window.VictoryScene.active)throw Error('Victory must start once');resetGame();if(window.VictoryScene.active)throw Error('Reset did not cancel victory');window.VictoryScene.play({preview:true,final:true,name:'世界树心',stars:3,time:80,deaths:0,gems:2,total:2});if(!window.VictoryScene.active)throw Error('Final preview failed');`,scope);
+for(let t=1;t<8000&&scope.window.VictoryScene.active;t+=50)scope.victoryFrame(t);assert.equal(scope.window.VictoryScene.active,false,'Cinematic must finish and return control');
+console.log('PASS one-time victory trigger, reset cancellation, final rendering and automatic completion');
