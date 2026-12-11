@@ -2,7 +2,7 @@
 const W=960,H=640;
 let elapsed=0;
 const canvas=document.getElementById('openingCanvas'),ctx=canvas.getContext('2d');
-const backdrop=new Image();backdrop.src='assets/backgrounds/shared-temple.png';
+const backdrop=new Image();backdrop.src='assets/backgrounds/shared-temple.webp';
 function roundedRect(c,x,y,w,h,r,fill){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();}
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 let begun=0,frame=0,finished=false,offset=0,hiddenAt=0,sound=false,audio=null,played=new Set();

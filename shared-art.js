@@ -1,5 +1,5 @@
 const sharedBackdrop=typeof Image==='undefined'?null:new Image();
-if(sharedBackdrop)sharedBackdrop.src='assets/backgrounds/shared-temple.png';
+if(sharedBackdrop)sharedBackdrop.src='assets/backgrounds/shared-temple.webp';
 const NODE_TITLES={fist:'握拳',palm:'张掌',pinch:'捏合',peace:'V 转向',password:'拳 → 掌 → V'};
 function sharedBackground(c,g){
  c.fillStyle='#203b3f';c.fillRect(0,0,960,640);

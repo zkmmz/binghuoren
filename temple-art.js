@@ -2,9 +2,9 @@ function artPath(c,points,fill,stroke){c.beginPath();points.forEach(([x,y],n)=>n
 function artLine(c,x,y,a,b,color,width=1){c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke();}
 function artGem(c,x,y,color,size=8){artPath(c,[[x,y-size],[x+size*.65,y],[x,y+size],[x-size*.65,y]],color,'#f5ebd0');artLine(c,x,y-size,x,y+size,'#ffffff88');}
 const spiritRunAtlas = typeof Image==='undefined'?null:new Image();
-if(spiritRunAtlas){spiritRunAtlas.src='assets/characters/elemental-run.png';}
+if(spiritRunAtlas){spiritRunAtlas.src='assets/characters/elemental-run.webp';}
 const spiritIdleAtlas = typeof Image==='undefined'?null:new Image();
-if(spiritIdleAtlas){spiritIdleAtlas.src='assets/characters/elemental-idle.png';}
+if(spiritIdleAtlas){spiritIdleAtlas.src='assets/characters/elemental-idle.webp';}
 function spiritPose(p,time){
  const a=p.animation||{phase:0,facing:1,landing:0,state:'idle'};
  const moving=a.state==='running',air=a.state==='rising'||a.state==='falling';
