@@ -130,3 +130,14 @@ console.log('PASS fifth chapter password debounce, per-pose hold and repeated-st
 
 vm.runInContext(`levelIndex=0;resetGame();running=false;saveJourney();const savedBeforeTutorial=JSON.stringify(journey.data.run);launchTutorial(true);if(!tutorial||session!==tutorial.game)throw Error('Tutorial not active');saveJourney();if(JSON.stringify(journey.data.run)!==savedBeforeTutorial)throw Error('Tutorial overwrote formal save');updateHUD();drawAll();setPaused(true);if(!paused)throw Error('Tutorial cannot pause');setPaused(false);returnToMenu();if(tutorial||running||JSON.stringify(journey.data.run)!==savedBeforeTutorial)throw Error('Tutorial exit damaged formal progress');`,scope);
 console.log('PASS tutorial adapter, pause and formal save isolation');
+
+vm.runInContext(`
+ returnToMenu();levelIndex=0;resetGame();session.time=37.4;saveJourney();const formalBeforeAuto=JSON.stringify(journey.data.run);launchTutorial(true);
+ keys={KeyE:true,KeyJ:true};let autoNow=3000;for(let i=0;i<120;i++){autoNow+=16;loop(autoNow);}if(!tutorial||tutorial.step!==1)throw Error('Completed first step did not advance automatically');if(Object.keys(keys).length)throw Error('Held keys carried into next stage');
+ tutorial.done=[true,true];setPaused(true);for(let i=0;i<100;i++){autoNow+=16;loop(autoNow);}if(tutorial.step!==1||tutorial.transitionElapsed!==0)throw Error('Paused transition advanced');setPaused(false);
+ for(let i=0;i<25;i++){autoNow+=16;loop(autoNow);}if(tutorial.step!==1)throw Error('Success feedback skipped');resetGame();if(tutorial.transitionElapsed!==0||tutorial.complete)throw Error('Retry did not cancel transition');
+ tutorial.done=[true,true];returnToMenu();for(let i=0;i<100;i++){autoNow+=16;loop(autoNow);}if(tutorial||running||JSON.stringify(journey.data.run)!==formalBeforeAuto)throw Error('Exit left pending transition or damaged save');
+ launchTutorial(true);tutorial.step=8;resetGame();session.players[0].x=420;session.players[1].x=540;
+ for(let i=0;i<100;i++){autoNow+=16;loop(autoNow);}if(tutorial||running||!journey.data.tutorialComplete)throw Error('Final tutorial step did not return to chapter selection');if(journey.data.run.state.time!==37.4)throw Error('Formal save lost when opening chapter map');returnToMenu();
+`,scope);
+console.log('PASS automatic tutorial progression, success delay, pause/retry/exit cancellation and automatic formal save restore');

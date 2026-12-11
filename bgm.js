@@ -88,7 +88,7 @@
     }
   }
 
-  for (const id of ['startBtn', 'keyboardBtn','tutorialCamera','tutorialKeyboard']) {
+  for (const id of ['startBtn', 'keyboardBtn','tutorialCamera','tutorialKeyboard','welcomeTutorial']) {
     document.getElementById(id).addEventListener('click', ()=>{unlock();if(preferred)start();});
   }
   for(const id of ['switchKeyboard','retryCamera'])document.getElementById(id).addEventListener('click',unlock);

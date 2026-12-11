@@ -3,34 +3,43 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>共生边界 | SYMBIOSIS</title>
+<script>
+// The opening returns with a one-use flag so it cannot redirect into a loop.
+if(new URLSearchParams(window.location.search).get('fromOpening')!=='1'){
+ document.documentElement.style.visibility='hidden';window.location.replace('opening.html');
+}
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><div class="brand">SYMBIOSIS <span>共生边界</span></div><div class="topnote">TWO SPIRITS · ONE TEMPLE</div></header>
 <main>
-<section class="intro" id="intro">
-  <p class="eyebrow">GESTURE-CONTROLLED CO-OP PUZZLE</p><a class="secondary" href="opening.html" style="display:inline-block">播放开场动画 ↗</a>
-  <h1>同一片遗迹，<i>两位伙伴。</i></h1>
-  <p class="desc">摄像头画面左侧的手唤醒冰，右侧的手点燃火。在同一张地图中互相开路，抵达共同出口。</p>
-  <div class="instructions">
-    <div><b class="iceText">ICE / 画面左侧</b><span>手掌左右移动：行走</span><span>单独伸食指：跳跃</span><span>握拳 / 张掌 / 捏合 / 比V：解谜</span></div>
-    <div><b class="fireText">FIRE / 画面右侧</b><span>手掌左右移动：行走</span><span>单独伸食指：跳跃</span><span>跟随每关机关提示，保持指定手势</span></div>
-  </div>
-  <div class="trainingEntry"><h2>第一次来？先练一练</h2><p>无陷阱庭院，逐步练习真实移动、搬箱和手势机关。</p><button id="tutorialCamera">手势新手教学 ↗</button><button id="tutorialKeyboard" class="secondary">键盘练习</button></div><div class="savePanel"><h2>旅程记录</h2><p id="saveStatus" role="status"></p><div id="recordList" class="recordList"></div></div><button id="startBtn">开启摄像头并开始 ↗</button>
-  <p class="tiny">需允许摄像头访问。建议双手同时进入画面，保持光线充足。</p>
-  <p class="tiny">六张独立地图：双庭石门、Y 形水道、升降竖井、S 形回廊、配重仓库、树心枢纽。</p>
-  <p class="tiny">键盘：冰 A/D 移动、W 跳跃；火 ←/→ 移动、↑ 跳跃。全部手势机关都有按键替代。</p>
-  <button class="secondary" id="keyboardBtn">键盘试玩</button>
+<section class="intro frontShell" id="intro">
+ <div class="frontBackdrop" aria-hidden="true"></div>
+ <section id="homeScreen" class="frontView homeScreen" aria-label="游戏首页">
+  <p class="eyebrow">TWO SPIRITS · ONE TEMPLE</p><h1 class="gameLogo"><span>共生</span><i>边界</i></h1><p class="logoEnglish">SYMBIOSIS</p><p class="homeTagline">同一片遗迹，两位伙伴。</p>
+  <nav class="homeActions" aria-label="主菜单"><button id="menuBegin">开始游戏</button><button id="homeSettings" class="secondary">设置</button></nav>
+  <div class="homeSpirits" aria-hidden="true"><div class="menuSpirit iceSpirit"></div><div class="spiritSeal">❖</div><div class="menuSpirit fireSpirit"></div></div>
+ </section>
+ <section id="welcomeScreen" class="frontView hidden" aria-labelledby="welcomeTitle"><div class="stonePanel"><p class="eyebrow">WELCOME TO SYMBIOSIS</p><h2 id="welcomeTitle">欢迎！</h2><p class="welcomeQuestion">第一次来到《共生边界》？</p><p class="panelDescription">一起熟悉手势与机关，或直接开始你们的旅程。</p><div class="welcomeActions"><button id="welcomeSkip" class="secondary">跳过</button><button id="welcomeTutorial">教程</button></div></div><button class="frontBack secondary" id="welcomeBack">← 返回</button></section>
+ <section id="lobbyScreen" class="frontView hidden worldMapScreen" aria-label="关卡地图">
+ <div class="mapHeading"><div><p class="eyebrow">THE TEMPLE ATLAS</p><h2>遗迹星图</h2></div><p id="mapProgress"></p></div>
+ <p id="saveStatus" class="mapSaveStatus" role="status"></p>
+ <div class="chapterMapBoard"><svg class="mapRoutes" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><g class="routeShadow"><path d="M500 510 L240 390 L290 185 L540 105 L790 245 L730 435"/><path d="M240 390 L730 435 M290 185 L790 245" class="branchRoute"/></g><g class="routeLight"><path d="M500 510 L240 390 L290 185 L540 105 L790 245 L730 435"/><path d="M240 390 L730 435 M290 185 L790 245" class="branchRoute"/></g></svg><div id="recordList" class="chapterNodes" role="group" aria-label="选择关卡"></div><span class="mapCompass" aria-hidden="true">✧<small>N</small></span></div>
+ <div class="mapLegend"><span>◆ 起点</span><span>◇ 已通关</span><span>✦ 当前选择</span><button id="mapLabelToggle" class="secondary" aria-pressed="true">隐藏关卡名称</button></div>
+ <div class="mapSelection stonePanel"><div><p class="eyebrow">SELECTED CHAPTER</p><h2 id="mapChapterTitle"></h2><p id="mapChapterDescription"></p><p id="mapChapterRecord"></p></div><div class="mapLaunch"><button id="startBtn">手势开始 ↗</button><button id="keyboardBtn" class="secondary">键盘开始</button></div></div>
+ <div class="mapBottom"><button id="lobbyBack" class="secondary">← 返回首页</button><div class="lobbyExtras"><button id="tutorialCamera" class="secondary">手势新手教学 ↗</button><button id="tutorialKeyboard" class="secondary">键盘练习</button><a href="opening.html">观看开场动画 ↗</a></div></div>
+ </section>
 </section>
 <section id="game" class="game hidden">
-  <section id="tutorialPanel" class="trainingEntry hidden" aria-label="新手教学"><span id="tutorialCount"></span><h2 id="tutorialTitle"></h2><p id="tutorialHelp"></p><p id="tutorialFeedback" role="status" aria-live="polite"></p><button id="tutorialNext" disabled>完成操作后继续</button><button id="tutorialAgain" class="secondary">重练本步</button></section><div class="hud"><div><span class="dot iceDot"></span> ICE <small id="iceState">等待画面左侧的手</small></div><div class="level" id="levelTitle">CHAPTER 01 / 双庭石门</div><div><span class="dot fireDot"></span> FIRE <small id="fireState">等待画面右侧的手</small></div></div>
-  <div class="sessionControls"><button id="pauseBtn" class="secondary">暂停 · Esc</button><button id="menuBtn" class="secondary">返回菜单</button><label>音乐音量 <input id="musicVolume" type="range" min="0" max="100" value="60" aria-label="音乐音量"><output id="volumeValue">60%</output></label></div><label class="levelPicker">选择关卡 <select id="levelSelect" aria-label="选择关卡"></select></label><div class="progressRow"><span id="levelObjective">收集晶石，开启共生之桥</span><span id="runStats">00:00 · 复位 0 次</span></div>
+  <section id="tutorialPanel" class="trainingEntry hidden" aria-label="新手教学"><span id="tutorialCount"></span><h2 id="tutorialTitle"></h2><p id="tutorialHelp"></p><p id="tutorialFeedback" role="status" aria-live="polite"></p><p id="tutorialNext" role="status">完成双方操作后将自动继续</p><button id="tutorialAgain" class="secondary">重练本步</button></section><div class="hud"><div><span class="dot iceDot"></span> ICE <small id="iceState">等待画面左侧的手</small></div><div class="level" id="levelTitle">CHAPTER 01 / 双庭石门</div><div><span class="dot fireDot"></span> FIRE <small id="fireState">等待画面右侧的手</small></div></div>
+  <div class="sessionControls"><button id="pauseBtn" class="secondary">暂停 · Esc</button><button id="menuBtn" class="secondary">返回菜单</button><button id="gameSettings" class="secondary">设置</button></div><label class="levelPicker">选择关卡 <select id="levelSelect" aria-label="选择关卡"></select></label><div class="progressRow"><span id="levelObjective">收集晶石，开启共生之桥</span><span id="runStats">00:00 · 复位 0 次</span></div>
   <p id="puzzleHelp" class="gestureGuide" role="status"></p><p class="gestureGuide">冰：S 握拳 / E 张掌 / Q 捏合 / R 比 V　 ·　 火：↓ 握拳 / J 张掌 / K 捏合 / L 比 V<br>摄像头：单独伸食指跳跃；捏合时其余手指自然伸展。机关需保持手势，完成后松手再输入下一项；捏合抓取／放下箱子，V 切换、张掌确认。</p><div class="worlds sharedWorlds"><div class="world sharedWorld"><div class="worldLabel">共享遗迹 · 冰火合作</div><canvas id="sharedCanvas" tabindex="0" width="960" height="640" aria-label="冰火双角色共享关卡"></canvas></div></div>
   <div class="taskRow"><span class="iceText" id="iceTask"></span><span class="fireText" id="fireTask"></span></div><div class="bottom">
     <div class="tip" id="tip">移动双手，分别引导两位精灵。先冻结冰机关，再让火精灵通过桥梁。</div>
     <div class="meters"><span>冰·操作进度</span><div class="meter"><i id="iceMeter"></i></div><span>火·操作进度</span><div class="meter fireMeter"><i id="fireMeter"></i></div></div>
     <button id="resetObjects" class="secondary">物体复位</button><button id="restartBtn" class="secondary">重置关卡</button>
-    <button id="sfxToggle" class="secondary" aria-pressed="true">拾取音效：开</button><button id="bgmToggle" class="secondary" aria-pressed="false">开启背景音乐</button>
+
     <button id="camToggle" class="secondary">显示摄像头</button>
     <button id="retryCamera" class="secondary">启动 / 重试手势</button>
     <button id="switchKeyboard" class="secondary">切换键盘控制</button>
@@ -39,7 +48,7 @@
   <div id="cameraBox"><video id="camera" width="640" height="480" autoplay muted playsinline></video><canvas id="handOverlay" width="640" height="480"></canvas><div id="handDebug">HANDPOSE · 尚未启动</div></div>
   <div id="pausePanel" class="win hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="winCard"><h2 id="pauseTitle">旅程已暂停</h2><p>计时与机关已暂停，进度已尝试保存。<br>若已开启摄像头，识别会继续运行；返回菜单将关闭摄像头。</p><button id="resumeBtn">继续游戏</button><button id="pauseMenuBtn" class="secondary">保存并返回菜单</button></div></div><div id="win" class="win hidden"><div class="winCard"><p class="eyebrow">SYMBIOSIS ACHIEVED</p><h2 id="winTitle">共生之桥已贯通</h2><p id="winSummary"></p><button id="nextBtn">进入下一关 ↗</button><button id="againBtn" class="secondary">重玩本关</button></div></div>
 </section>
-</main>
+<section id="settingsPanel" class="settingsOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="stonePanel settingsCard"><p class="eyebrow">SETTINGS</p><h2 id="settingsTitle">设置</h2><label class="settingRow">音乐音量 <input id="musicVolume" type="range" min="0" max="100" value="60" aria-label="音乐音量"><output id="volumeValue">60%</output></label><div class="settingRow"><button id="bgmToggle" class="secondary" aria-pressed="false">开启背景音乐</button><button id="sfxToggle" class="secondary" aria-pressed="true">拾取音效：开</button></div><label class="settingRow">教程操作方式 <select id="tutorialControl"><option value="camera">摄像头手势</option><option value="keyboard">键盘</option></select></label><p class="tiny">关卡内也可随时切换手势与键盘控制。</p><button id="closeSettings">返回</button></div></section></main>
 <footer><span>DESIGNED FOR INTERACTION</span><span>HTML · CSS · JS · ml5.js</span></footer>
 <script src="gesture-puzzles.js"></script>
 <script src="levels.js"></script>
@@ -51,4 +60,5 @@
 <script src="bgm.js"></script>
 <script src="tutorial.js"></script>
 <script src="script.js"></script>
+<script src="menu.js"></script>
 </body></html>
